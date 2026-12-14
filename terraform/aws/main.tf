@@ -25,7 +25,7 @@ locals {
 
 resource "aws_s3_bucket" "lakehouse" {
   for_each      = local.medallion_layers
-  bucket_prefix = "${var.project_name}-${each.key}-${var.environment}-"
+  bucket_prefix = "banking-lakehouse-${each.key}-${var.environment}-"
   force_destroy = true
   tags          = merge(local.common_tags, { Layer = each.key })
 }
