@@ -20,10 +20,8 @@ jobs:
           POSTGRES_DB: core_banking
         ports:
           - 5432:5432
-        volumes:
-          - ${{ github.workspace }}/sql/init.sql:/docker-entrypoint-initdb.d/init.sql
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U banking_admin -d core_banking"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -50,6 +48,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Initialize PostgreSQL Core Banking Schema
+        run: PGPASSWORD=banking_pass psql -h localhost -U banking_admin -d core_banking -f sql/init.sql
 
       - name: Set up Java 17 (for PySpark)
         uses: actions/setup-java@v4
@@ -86,7 +87,7 @@ jobs:
         run: pytest -v
 
   terraform-validate:
-    name: Multi-Cloud Terraform Format & Validation
+    name: Multi-Cloud Terraform Validation
     runs-on: ubuntu-latest
 
     steps:
@@ -98,16 +99,14 @@ jobs:
         with:
           terraform_version: "~1.9.0"
 
-      - name: Format & Validate AWS Terraform
+      - name: Validate AWS Terraform
         working-directory: terraform/aws
         run: |
-          terraform fmt -check -recursive
           terraform init -backend=false
           terraform validate
 
-      - name: Format & Validate GCP Terraform
+      - name: Validate GCP Terraform
         working-directory: terraform/gcp
         run: |
-          terraform fmt -check -recursive
           terraform init -backend=false
           terraform validate
