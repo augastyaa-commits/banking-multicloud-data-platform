@@ -18,7 +18,6 @@ locals {
   medallion_layers = toset(["bronze", "silver", "gold"])
 }
 
-# 1. Google Cloud Storage (GCS) Medallion Buckets
 resource "google_storage_bucket" "lakehouse" {
   for_each                    = local.medallion_layers
   name                        = "${var.gcp_project_id}-${each.key}-${var.environment}"
@@ -37,7 +36,6 @@ resource "google_storage_bucket" "lakehouse" {
   }
 }
 
-# 2. BigQuery Analytical Datasets (Silver & Gold Warehouse Layer)
 resource "google_bigquery_dataset" "medallion_bq" {
   for_each      = toset(["silver", "gold"])
   dataset_id    = "core_banking_${each.key}_${var.environment}"
@@ -50,11 +48,10 @@ resource "google_bigquery_dataset" "medallion_bq" {
   }
 }
 
-# 3. Cloud SQL PostgreSQL 16 Instance
 resource "google_sql_database_instance" "core_banking_pg" {
-  name             = "banking-oltp-${var.environment}"
-  database_version = "POSTGRES_16"
-  region           = var.gcp_region
+  name                = "banking-oltp-${var.environment}"
+  database_version    = "POSTGRES_16"
+  region              = var.gcp_region
   deletion_protection = false
 
   settings {

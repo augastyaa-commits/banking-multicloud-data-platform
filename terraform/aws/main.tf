@@ -23,7 +23,6 @@ locals {
   }
 }
 
-# 1. Medallion S3 Buckets (Bronze, Silver, Gold)
 resource "aws_s3_bucket" "lakehouse" {
   for_each      = local.medallion_layers
   bucket_prefix = "${var.project_name}-${each.key}-${var.environment}-"
@@ -60,37 +59,35 @@ resource "aws_s3_bucket_public_access_block" "lakehouse_block_public" {
   restrict_public_buckets = true
 }
 
-# 2. AWS Glue Data Catalog Databases per Medallion Layer
 resource "aws_glue_catalog_database" "medallion_db" {
   for_each    = local.medallion_layers
   name        = "core_banking_${each.key}_${var.environment}"
   description = "Glue metadata catalog for ${each.key} Medallion layer"
 }
 
-# 3. Core Banking OLTP Database (RDS PostgreSQL 16)
 resource "aws_db_instance" "core_banking_postgres" {
-  identifier             = "${var.project_name}-oltp-${var.environment}"
-  engine                 = "postgres"
-  engine_version         = "16.3"
-  instance_class         = "db.t4g.micro"
-  allocated_storage      = 20
-  storage_encrypted      = true
-  db_name                = "core_banking"
-  username               = var.db_username
-  password               = var.db_password
-  skip_final_snapshot    = true
-  publicly_accessible    = false
+  identifier              = "${var.project_name}-oltp-${var.environment}"
+  engine                  = "postgres"
+  engine_version          = "16.3"
+  instance_class          = "db.t4g.micro"
+  allocated_storage       = 20
+  storage_encrypted       = true
+  db_name                 = "core_banking"
+  username                = var.db_username
+  password                = var.db_password
+  skip_final_snapshot     = true
+  publicly_accessible     = false
   backup_retention_period = 7
-  tags                   = local.common_tags
+  tags                    = local.common_tags
 }
 
-# 4. Low-Latency Borrower Risk Cache (ElastiCache Redis 7)
 resource "aws_elasticache_cluster" "borrower_cache" {
   cluster_id           = "banking-cache-${var.environment}"
   engine               = "redis"
-  engine_version       = "7.1"
+  engine_version       = "7.0"
   node_type            = "cache.t4g.micro"
   num_cache_nodes      = 1
+  parameter_group_name = "default.redis7"
   port                 = 6379
   tags                 = local.common_tags
 }
